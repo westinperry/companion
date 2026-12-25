@@ -1,0 +1,1 @@
+`RobotExpressive.glb` is by Tomás Laulhé (Quaternius), with changes by Don McCurdy. It is in the public domain ([CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)) and comes from the [Three.js examples](https://github.com/mrdoob/three.js/tree/b924f0cad4058dc4dde71445c796980c3cd5b5ed/examples/models/gltf/RobotExpressive). It is only used by the tests.
