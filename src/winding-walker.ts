@@ -56,6 +56,7 @@ export async function createWalker(
   const unknownClips = new Set<string>();
   return {
     speed: actor.speed * pace / (view.top - view.bottom),
+    setLook: rig.setLook,
     draw(dx: number, dy: number, elapsed: number, walking: boolean, station: TrailStation | undefined, progress: number, speed = 1, lookAround = true) {
       const clipKey = station?.clip;
       const clip = clipKey && Object.hasOwn(actor.clips, clipKey) ? clipKey : undefined;
