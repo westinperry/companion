@@ -107,6 +107,26 @@ async function checkScenarios(browser, url) {
     await logged(logs, '[companion]', 'https://beacon.invalid/pixel.png');
     expect(requests.filter((request) => request.includes('beacon.invalid'))).toEqual([]);
   }
+  async function looks(mode) {
+    const { page, logs } = await open('looks-' + mode);
+    const walker = page.locator('.walker');
+    const output = page.locator('output');
+    const click = (name) => page.getByRole('button', { name, exact: true }).click();
+    await click('Wear cap');
+    await expect(output).toHaveText('graduate', { timeout: 15000 });
+    await click('Wear camera');
+    await expect(walker).toHaveAttribute('data-phase', 'walking');
+    await expect(output).toHaveText('graduate');
+    await expect(output).toHaveText('photographer');
+    await click('Toggle actor');
+    await expect(walker).toHaveCount(0);
+    await click('Toggle actor');
+    await expect(walker.locator('canvas')).toBeVisible({ timeout: 15000 });
+    await click('Reset outfit');
+    await expect(output).toHaveText('default');
+    expect(logs.filter(text => /UNCAUGHT|\[companion\]/.test(text))).toEqual([]);
+    await page.close();
+  }
   async function landing() {
     const { page } = await open('landing');
     const companion = page.locator('.companion');
@@ -134,7 +154,7 @@ async function checkScenarios(browser, url) {
     await page.getByRole('button', { name: 'Toggle' }).click();
     await expect(companion).toHaveAttribute('data-phase', 'idle', { timeout: 15000 });
   }
-  await Promise.all([quickStart(), failures(), wrongPath(), repair(), layout(), openedFile(), landing()]);
+  await Promise.all([quickStart(), failures(), wrongPath(), repair(), layout(), openedFile(), landing(), looks('trail'), looks('pane')]);
 }
 
 let server, browser;
