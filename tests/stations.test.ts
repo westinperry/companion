@@ -81,3 +81,59 @@ it('names the station ID that appears twice', () => {
   expect(() => createWindingPath(300, [50, 200], [desk, desk])).toThrow('"desk"');
   expect(() => createWalkingPane(300, 200, [{ ...desk, x: .1, y: .5 }, { ...desk, x: .9, y: .5 }])).toThrow('"desk"');
 });
+
+it('applies an arrival look before the caller sees the start event', () => {
+  const applyLook = vi.fn(() => true);
+  const events = vi.fn(event => {
+    if (event.type === 'start') expect(applyLook).toHaveBeenCalledWith('graduate');
+  });
+  const interaction = createStationInteraction(station({ look: 'graduate', onEvent: events }), applyLook);
+  interaction.advance(10);
+  expect(events.mock.calls.map(([event]) => [event.type, event.look])).toEqual([
+    ['start', 'graduate'], ['complete', undefined]
+  ]);
+  expect(applyLook).toHaveBeenCalledTimes(1);
+});
+
+it('commits one cue even when a long frame spans multiple steps', () => {
+  const applyLook = vi.fn(() => true);
+  const events = vi.fn();
+  const interaction = createStationInteraction(station({
+    look: 'photographer', lookCue: 'swap', onEvent: events,
+    steps: [{ duration: .2 }, { duration: .3, event: 'swap' }, { duration: .4, event: 'done' }]
+  }), applyLook);
+  interaction.advance(1);
+  expect(applyLook).toHaveBeenCalledExactlyOnceWith('photographer');
+  expect(events.mock.calls.map(([event]) => [event.type, event.cue, event.look])).toEqual([
+    ['start', undefined, undefined], ['step', undefined, undefined], ['step', 'swap', 'photographer'],
+    ['step', 'done', undefined], ['complete', undefined, undefined]
+  ]);
+});
+
+it('does not apply a cancelled look before its cue or revert a look applied before cancellation', () => {
+  const applyLook = vi.fn(() => true);
+  const source = station({ look: 'default', lookCue: 'swap', steps: [{ duration: .2 }, { duration: 1, event: 'swap' }] });
+  const before = createStationInteraction(source, applyLook);
+  before.advance(.1);
+  before.cancel();
+  before.advance(5);
+  expect(applyLook).not.toHaveBeenCalled();
+  const after = createStationInteraction(source, applyLook);
+  after.advance(.5);
+  after.cancel();
+  after.advance(5);
+  expect(applyLook).toHaveBeenCalledExactlyOnceWith('default');
+});
+
+it('keeps ordinary events for an unavailable or unchanged look', () => {
+  const events = vi.fn();
+  const applyLook = vi.fn(() => false);
+  const source = station({ look: 'graduate', onEvent: events });
+  createStationInteraction(source).advance(4);
+  createStationInteraction(source, applyLook).advance(4);
+  createStationInteraction(station(), applyLook).advance(4);
+  expect(applyLook).toHaveBeenCalledExactlyOnceWith('graduate');
+  expect(events.mock.calls.map(([event]) => [event.type, event.look])).toEqual([
+    ['start', undefined], ['complete', undefined], ['start', undefined], ['complete', undefined]
+  ]);
+});

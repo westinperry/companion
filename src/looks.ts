@@ -1,4 +1,4 @@
-/// <reference types="vite/client" />
+import { DEV } from 'esm-env';
 import type { Object3D } from 'three';
 import type { CharacterLooks } from './core.js';
 
@@ -32,7 +32,7 @@ export function createLookSwitcher(model: Object3D, looks: CharacterLooks | unde
   });
 
   function warn(message: string) {
-    if (import.meta.env?.DEV && !warned.has(message)) {
+    if (DEV && !warned.has(message)) {
       warned.add(message);
       console.warn(`[companion] ${modelUrl}: ${message}`);
     }

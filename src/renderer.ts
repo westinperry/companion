@@ -17,7 +17,6 @@ import {
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Timeline, type Character, type Choice, type Phase } from './core.js';
 import type { Stage, Stop } from './anchors.js';
-import { createLookSwitcher } from './looks.js';
 
 export function dispose(root: Object3D) {
   root.removeFromParent();
@@ -120,8 +119,7 @@ export async function loadActor(actor: Character, signal: AbortSignal) {
       if (playing) next.crossFadeFrom(playing, 0.13, false);
       playing = next;
     }
-    const setLook = createLookSwitcher(model, actor.looks, actor.model);
-    return { body, mixer, blend, joints, sockets, setLook };
+    return { body, mixer, blend, joints, sockets };
   } catch (error) {
     dispose(model);
     throw error;

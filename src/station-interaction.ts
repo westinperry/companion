@@ -14,6 +14,8 @@ export interface StationEvent {
   station: TrailStation;
   stepIndex: number;
   cue?: string;
+  /** The look just applied by this event, when an available actor changed appearance. */
+  look?: string;
 }
 
 export function validateStationLook({ id, look, lookCue, steps }: {
@@ -46,9 +48,11 @@ export function validateStation(station: TrailStation, seen: Set<string>) {
 }
 
 /** Play a station's steps. Call `advance(0)` on arrival to send the first events. */
-export function createStationInteraction(station: TrailStation) {
+export function createStationInteraction(station: TrailStation, applyLook?: (look: string) => boolean) {
   const steps = station.steps;
   validateTiming(station);
+  validateStationLook(station);
+  const { look, lookCue } = station;
   const durations = steps?.map(step => step.duration) ?? [station.duration ?? 3.6];
   let stepIndex = 0;
   let elapsed = 0;
@@ -56,7 +60,9 @@ export function createStationInteraction(station: TrailStation) {
   let started = false;
   let effective: TrailStation = steps ? { ...station, ...steps[0] } : station;
   function emit(type: StationEvent['type'], index = stepIndex, cue?: string) {
-    station.onEvent?.({ type, station, stepIndex: index, ...(cue ? { cue } : {}) });
+    const changesLook = lookCue === undefined ? type === 'start' : type === 'step' && cue === lookCue;
+    const changed = look !== undefined && changesLook && applyLook?.(look);
+    station.onEvent?.({ type, station, stepIndex: index, ...(cue ? { cue } : {}), ...(changed ? { look } : {}) });
   }
   function begin() {
     if (started) return;

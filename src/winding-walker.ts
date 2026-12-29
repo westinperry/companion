@@ -2,12 +2,14 @@ import { MathUtils, OrthographicCamera, Scene, WebGLRenderer, Vector3 } from 'th
 import type { Character } from './core.js';
 import type { TrailGesture, TrailStation } from './winding-path.js';
 import { addShadow, dispose, lighting, loadActor } from './renderer.js';
+import { createLookSwitcher } from './looks.js';
 
 export async function createWalker(
   canvas: HTMLCanvasElement, signal: AbortSignal, actor: Character, gesture?: TrailGesture
 ) {
   const pace = actor.walkSpeedMultiplier ?? 1;
   const rig = await loadActor(actor, signal);
+  const setLook = createLookSwitcher(rig.body, actor.looks, actor.model);
   const scene = new Scene();
   scene.add(rig.body, lighting());
   addShadow(rig.body);
@@ -56,7 +58,7 @@ export async function createWalker(
   const unknownClips = new Set<string>();
   return {
     speed: actor.speed * pace / (view.top - view.bottom),
-    setLook: rig.setLook,
+    setLook,
     draw(dx: number, dy: number, elapsed: number, walking: boolean, station: TrailStation | undefined, progress: number, speed = 1, lookAround = true) {
       const clipKey = station?.clip;
       const clip = clipKey && Object.hasOwn(actor.clips, clipKey) ? clipKey : undefined;

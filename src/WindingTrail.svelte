@@ -61,6 +61,8 @@
   let updateGeometry = () => {};
   let go = (_to: number | string | PanePoint, _event = 'click') => {};
   let actionFrame = $state.raw<ActionFrame>();
+  let lookActor: Character | undefined;
+  let committedLook = 'default';
   const spawning = $derived(actionFrame?.name === 'spawn');
   const pace = $derived(Number.isFinite(speed) && speed > 0 ? speed : 1);
   const phase = $derived(!target ? 'still' : spawning ? 'spawning' : !arrived ? 'walking' : active ? 'acting' : 'idle');
@@ -185,6 +187,10 @@
   });
 
   function mount(character: Character, visible: boolean, gestureLoader?: () => Promise<TrailGesture>) {
+    if (lookActor !== character) {
+      lookActor = character;
+      committedLook = 'default';
+    }
     drag = undefined;
     failed = loaded = manual = arrived = false;
     target = active = actionFrame = route = pane = undefined;
@@ -205,6 +211,12 @@
     let settling = 0;
     let previousTop: number | undefined;
     let automaticStation: string | undefined;
+
+    function applyLook(look: string) {
+      if (signal.aborted || look === committedLook || !walker?.setLook(look)) return false;
+      committedLook = look;
+      return true;
+    }
 
     function visibleStations(top: number) {
       return (pane ?? route)?.stops.filter(stop => stop.y >= top && stop.y <= top + innerHeight) ?? [];
@@ -227,6 +239,7 @@
         if (signal.aborted || !canvas) return;
         walker = await createWalker(canvas, signal, character, gesture);
         if (signal.aborted) return;
+        walker?.setLook(committedLook);
         wake();
       } catch (error) {
         if (signal.aborted) return;
@@ -275,8 +288,10 @@
       active = stop.station;
       let before = performance.now();
       function tick(now: number) {
+        if (signal.aborted || interaction !== current) return;
+        const playing = current.advance((now - before) / 1000);
         if (interaction !== current) return;
-        if (current.advance((now - before) / 1000)) {
+        if (playing) {
           before = now;
           requestAnimationFrame(tick);
         } else {
@@ -311,8 +326,8 @@
       dx = 1;
       dy = 0;
       active = action;
-      interaction = createStationInteraction(action);
-      interaction.advance(0);
+      interaction = createStationInteraction(action, applyLook);
+      if (walker || !action.look) interaction.advance(0);
     };
 
     function advance(dt: number) {
@@ -321,7 +336,8 @@
       if (actionFrame) return;
       if (arrived) {
         if (interaction) {
-          if (!interaction.advance(dt)) {
+          const current = interaction;
+          if (!current.advance(dt) && interaction === current) {
             interaction = undefined;
             active = undefined;
           }
@@ -361,7 +377,7 @@
       arrived = true;
       active = target.station;
       if (target.station) {
-        interaction = createStationInteraction(target.station);
+        interaction = createStationInteraction(target.station, applyLook);
         interaction.advance(0);
       }
     }
