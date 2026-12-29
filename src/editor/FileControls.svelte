@@ -51,6 +51,7 @@
         next.custom?.scale === config.custom?.scale &&
         next.custom?.floor === config.custom?.floor &&
         next.custom?.yaw === config.custom?.yaw &&
+        JSON.stringify(next.custom?.looks) === JSON.stringify(config.custom?.looks) &&
         Object.entries(next.custom?.clips ?? {}).length === Object.entries(config.custom?.clips ?? {}).length &&
         Object.entries(next.custom?.clips ?? {}).every(([key, name]) => config.custom?.clips[key] === name);
 

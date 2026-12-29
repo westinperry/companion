@@ -106,7 +106,8 @@
     }
 
     const clips = { ...Object.fromEntries(Object.entries(mapping).filter(([, name]) => name)), idle, walk };
-    const custom = { file: modelFile.name, clips, scale, floor, yaw };
+    const looks = draftOrigin?.file === modelFile.name ? draftOrigin.looks : undefined;
+    const custom = { file: modelFile.name, clips, scale, floor, yaw, looks };
     const nextUrl = URL.createObjectURL(modelFile);
     const actor = createGlbCharacter(nextUrl, custom, art);
     releaseUrl();

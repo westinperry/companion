@@ -24,6 +24,37 @@ describe('companion config', () => {
     expect(companionLayout({ ...config, mode: 'trail' }).stations[0]).toHaveProperty('at', .2);
   });
 
+  it('round trips custom model looks and station cues in both modes', () => {
+    const custom = {
+      file: 'test.glb', scale: 1, floor: 0, yaw: 0, clips: { idle: 'Idle', walk: 'Walk' },
+      looks: { graduate: ['Cap'], photographer: ['Camera'] }
+    };
+    const station = { ...config.stations[0], look: 'graduate', lookCue: 'change', steps: [{ duration: 1, event: 'change' }] };
+    for (const mode of ['trail', 'pane'] as const) {
+      const original = { ...config, mode, character: 'Custom', custom, stations: [station] };
+      const restored = parseCompanionConfig(stringifyCompanionConfig(original));
+      expect(restored).toEqual(original);
+      expect(companionLayout(restored).stations[0]).toMatchObject({ look: 'graduate', lookCue: 'change', steps: station.steps });
+    }
+  });
+
+  it.each([
+    { look: ' ' },
+    { lookCue: 'change', steps: [{ duration: 1, event: 'change' }] },
+    { look: 'graduate', lookCue: 'change' },
+    { look: 'graduate', lookCue: 'change', steps: [{ duration: 1, event: 'change' }, { duration: 1, event: 'change' }] }
+  ])('rejects invalid station look settings %#', look => {
+    const input = { ...config, stations: [{ ...config.stations[0], ...look }] };
+    expect(() => parseCompanionConfig(JSON.stringify(input))).toThrow(/look/i);
+  });
+
+  it.each([{ default: ['Cap'] }, { graduate: ['Cap', 'Cap'] }, { graduate: [' '] }, { ' ': ['Cap'] }])(
+    'rejects invalid custom model looks %#', looks => {
+      const custom = { file: 'test.glb', scale: 1, floor: 0, yaw: 0, clips: { idle: 'Idle', walk: 'Walk' }, looks };
+      expect(() => parseCompanionConfig(JSON.stringify({ ...config, character: 'Custom', custom }))).toThrow(/custom model/);
+    }
+  );
+
   it.each([
     { stations: [...config.stations, ...config.stations] },
     { stations: [{ ...config.stations[0], steps: [{ duration: 1, gesture: 'wave' }] }] },

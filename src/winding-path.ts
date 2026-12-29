@@ -16,6 +16,10 @@ export interface TrailStation {
   yaw?: number;
   gesture?: TrailGesture;
   steps?: readonly StationStep[];
+  /** The complete look to apply at the station. `default` restores the base model. */
+  look?: string;
+  /** A step event to apply the look on. Without it, the look applies on arrival. */
+  lookCue?: string;
   onEvent?: (event: StationEvent) => void;
 }
 

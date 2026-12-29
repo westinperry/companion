@@ -229,6 +229,6 @@ export async function inspectGlb(file: Blob): Promise<{ clips: string[]; scale: 
 }
 
 export function createGlbCharacter(url: string, custom: NonNullable<CompanionConfig['custom']>, art: string): Character {
-  const { scale, floor, yaw, clips } = custom;
-  return { model: url, scale, floor, yaw, speed: 1.2, art, alt: 'Custom companion', clips, joints: {}, sockets: {} };
+  const { scale, floor, yaw, clips, looks } = custom;
+  return { model: url, scale, floor, yaw, speed: 1.2, art, alt: 'Custom companion', clips, looks, joints: {}, sockets: {} };
 }

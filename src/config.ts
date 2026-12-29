@@ -1,4 +1,6 @@
-import type { StationStep } from './station-interaction.js';
+import type { CharacterLooks } from './core.js';
+import { isCharacterLooks } from './looks.js';
+import { validateStationLook, type StationStep } from './station-interaction.js';
 
 export type CompanionBehavior = {
   idle: 'look' | 'still';
@@ -18,6 +20,8 @@ export type StationConfig = {
   duration?: number;
   yaw?: number;
   steps?: Omit<StationStep, 'gesture'>[];
+  look?: string;
+  lookCue?: string;
 };
 
 export type CompanionConfig = {
@@ -35,6 +39,7 @@ export type CompanionConfig = {
     scale: number;
     floor: number;
     yaw: number;
+    looks?: CharacterLooks;
   };
 };
 
@@ -104,31 +109,33 @@ function validate(config: unknown): asserts config is CompanionConfig {
   }
   const ids = new Set<string>();
   for (const station of config.stations) {
-    if (!fields(station, ['id', 'label', 'kind', 'at', 'x', 'y', 'clip', 'duration', 'yaw', 'steps']) ||
+    if (!fields(station, ['id', 'label', 'kind', 'at', 'x', 'y', 'clip', 'duration', 'yaw', 'steps', 'look', 'lookCue']) ||
         !nonempty(station.id) || ids.has(station.id) || typeof station.label !== 'string' ||
         !nonempty(station.kind) || ![station.at, station.x, station.y].every(normalized) ||
         !optional(station.clip, nonempty) || !optional(station.duration, positive) || !optional(station.yaw, finite)) {
       throw Error('Invalid or duplicate station.');
     }
     ids.add(station.id);
-    if (station.steps === undefined) continue;
-    if (!Array.isArray(station.steps) || !station.steps.length || station.steps.length > MAX_STEPS) {
-      throw Error(`A station sequence needs between 1 and ${MAX_STEPS} steps.`);
-    }
-    for (const step of station.steps) {
-      if (!fields(step, ['duration', 'clip', 'yaw', 'event']) || !positive(step.duration) ||
-          !optional(step.clip, nonempty) || !optional(step.yaw, finite) || !optional(step.event, nonempty)) {
-        throw Error('Invalid station step.');
+    if (station.steps !== undefined) {
+      if (!Array.isArray(station.steps) || !station.steps.length || station.steps.length > MAX_STEPS) {
+        throw Error(`A station sequence needs between 1 and ${MAX_STEPS} steps.`);
+      }
+      for (const step of station.steps) {
+        if (!fields(step, ['duration', 'clip', 'yaw', 'event']) || !positive(step.duration) ||
+            !optional(step.clip, nonempty) || !optional(step.yaw, finite) || !optional(step.event, nonempty)) {
+          throw Error('Invalid station step.');
+        }
       }
     }
+    validateStationLook({ id: station.id, look: station.look, lookCue: station.lookCue, steps: station.steps as StationStep[] | undefined });
   }
 
   const custom = config.custom;
   if (custom === undefined && config.character !== 'Custom') return;
-  if (!fields(custom, ['file', 'clips', 'scale', 'floor', 'yaw']) || !nonempty(custom.file) ||
+  if (!fields(custom, ['file', 'clips', 'scale', 'floor', 'yaw', 'looks']) || !nonempty(custom.file) ||
       !object(custom.clips) || !nonempty(custom.clips.idle) || !nonempty(custom.clips.walk) ||
       Object.entries(custom.clips).some(([role, clip]) => !nonempty(role) || role in Object.prototype || !nonempty(clip)) ||
-      !positive(custom.scale) || !finite(custom.floor) || !finite(custom.yaw)) {
+      !positive(custom.scale) || !finite(custom.floor) || !finite(custom.yaw) || !optional(custom.looks, isCharacterLooks)) {
     throw Error('Invalid custom model settings.');
   }
 }
@@ -150,13 +157,11 @@ export function companionLayout(config: CompanionConfig) {
   if (mode === 'trail') {
     return {
       mode: 'trail' as const, path, smoothing, speed, behavior,
-      stations: stations.map(({ id, label, at, kind, clip, duration, yaw, steps }) =>
-        ({ id, label, at, kind, clip, duration, yaw, steps }))
+      stations: stations.map(({ x, y, ...station }) => station)
     };
   }
   return {
     mode: 'pane' as const, speed, behavior,
-    stations: stations.map(({ id, label, x, y, kind, clip, duration, yaw, steps }) =>
-      ({ id, label, x, y, kind, clip, duration, yaw, steps }))
+    stations: stations.map(({ at, ...station }) => station)
   };
 }

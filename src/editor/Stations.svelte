@@ -17,6 +17,15 @@
     if (selected) onChange(selected.id, patch);
   }
 
+  const cues = $derived((selected?.steps ?? []).flatMap(({ event }, _, steps) =>
+    event && steps.filter(step => step.event === event).length === 1 ? [event] : []
+  ));
+
+  function updateLook(input: HTMLInputElement) {
+    const look = input.value.trim() || undefined;
+    update(look ? { look } : { look, lookCue: undefined });
+  }
+
   function updateDuration(input: HTMLInputElement) {
     const value = input.valueAsNumber;
     if (!Number.isFinite(value) || value <= 0) {
@@ -72,7 +81,7 @@
     <div class="field">
       <label for="station-animation">Interaction clip</label>
       <select id="station-animation" value={selected.steps?.length ? '__sequence' : selected.clip ?? ''}
-        onchange={event => update({ clip: event.currentTarget.value || undefined, steps: undefined })}>
+        onchange={event => update({ clip: event.currentTarget.value || undefined, steps: undefined, lookCue: undefined })}>
         {#if selected.steps?.length}<option value="__sequence" disabled>Saved sequence</option>{/if}
         <option value="">Prop gesture</option>
         {#if selected.clip && !animations.some(option => option.key === selected?.clip)}
@@ -83,6 +92,19 @@
         {/each}
       </select>
     </div>
+    <div class="field">
+      <label for="station-look">Character look</label>
+      <input id="station-look" type="text" value={selected.look ?? ''} placeholder="Keep current look" onchange={event => updateLook(event.currentTarget)} />
+    </div>
+    {#if selected.look && cues.length}
+      <div class="field">
+        <label for="station-look-cue">Change look at</label>
+        <select id="station-look-cue" value={selected.lookCue ?? ''} onchange={event => update({ lookCue: event.currentTarget.value || undefined })}>
+          <option value="">Arrival</option>
+          {#each cues as cue (cue)}<option value={cue}>{cue}</option>{/each}
+        </select>
+      </div>
+    {/if}
     <div class="field">
       <label for="station-duration">Duration (s)</label>
       <input id="station-duration" type="number" min=".1" step=".1" disabled={!!selected.steps?.length}

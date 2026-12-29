@@ -1,4 +1,5 @@
 import type { TrailGesture, TrailStation } from './winding-path.js';
+import { isLookName } from './looks.js';
 
 export interface StationStep {
   duration: number;
@@ -15,6 +16,16 @@ export interface StationEvent {
   cue?: string;
 }
 
+export function validateStationLook({ id, look, lookCue, steps }: {
+  id: string; look?: unknown; lookCue?: unknown; steps?: readonly StationStep[];
+}) {
+  if (look !== undefined && !isLookName(look))
+    throw Error(`Station "${id}" needs a nonempty look name.`);
+  if (lookCue === undefined) return;
+  if (look === undefined || !isLookName(lookCue) || steps?.filter(step => step.event === lookCue).length !== 1)
+    throw Error(`Station "${id}" needs a look and exactly one step matching its look cue.`);
+}
+
 function validateTiming({ id, duration, steps }: TrailStation) {
   const valid = (seconds: number) => Number.isFinite(seconds) && seconds > 0;
   if (duration != null && !valid(duration))
@@ -27,10 +38,11 @@ function validateTiming({ id, duration, steps }: TrailStation) {
 
 /** Check a station and add its ID to `seen`. */
 export function validateStation(station: TrailStation, seen: Set<string>) {
-  if (!station.id) throw new Error('Every station needs an ID');
+  if (!isLookName(station.id)) throw new Error('Every station needs an ID');
   if (seen.has(station.id)) throw new Error(`Station IDs must be unique, but "${station.id}" appears twice`);
   seen.add(station.id);
   validateTiming(station);
+  validateStationLook(station);
 }
 
 /** Play a station's steps. Call `advance(0)` on arrival to send the first events. */

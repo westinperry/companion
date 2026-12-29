@@ -1,6 +1,7 @@
 import type { Group, Object3D } from 'three';
 
 export type Point = [number, number, number];
+export type CharacterLooks = Readonly<Record<string, readonly string[]>>;
 export interface Character {
   model: string;
   /** Load the glTF JSON separately when `model` is a raw binary buffer. */
@@ -17,6 +18,8 @@ export interface Character {
   clips: Record<string, string> & { idle: string; walk: string };
   joints: Record<string, string>;
   sockets: Record<string, { node: string; offset: Point }>;
+  /** Named sets of accessory nodes in this character's glTF. `default` is reserved. */
+  looks?: CharacterLooks;
   hidden?: string[];
   customize?: (model: Group, joints: Record<string, Object3D>) => Promise<void>;
   markers?: Record<string, number>;
