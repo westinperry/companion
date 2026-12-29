@@ -75,4 +75,6 @@ There are three more components:
 - `PathEditor` edits the points of a path.
 - `PathHandles` draws the points on the scene so the visitor can drag them. Put it in the same container as `WindingTrail`.
 
+For a changing station, enter a character look name in `Stations`. Imported sequences can select a unique step cue, and clearing the look or replacing the sequence clears its cue. JSON export preserves `look` and `lookCue`. Named characters get their looks from their `Character` definition. For a custom GLB, save a `looks` map inside `custom` in the JSON, then reattach the model. The editor keeps that map when applying the same file. See [change outfits at stations](winding-trail.md#change-outfits-at-stations) for the model requirements.
+
 Set the colors and fonts with `--paper`, `--ink`, `--border`, `--muted`, `--violet`, `--sans` and `--mono`.

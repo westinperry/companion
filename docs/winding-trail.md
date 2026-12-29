@@ -127,6 +127,36 @@ Stations have no message of their own. Use `onEvent` to change your page.
 
 If the model fails to load, clicking a station still sends these events. Your message appears without the character.
 
+## Change outfits at stations
+
+Give the character a `looks` map. Each entry lists all accessory groups visible in that look. In Blender, make each group a separate named node in the same GLB, then parent it once to the joint that should carry it. Keep managed groups separate from the base meshes and from each other. The renderer hides all managed groups before the first frame. A look can share an accessory with another look.
+
+```ts
+import type { Character, TrailStation } from '@westinperry/companion';
+import { robot } from './robot.js';
+
+const character: Character = {
+  ...robot,
+  looks: { graduate: ['GraduationCap'], photographer: ['CameraStrapAndBody'] }
+};
+
+const stations: TrailStation[] = [
+  {
+    id: 'education', label: 'Put on the graduation cap', fraction: .4,
+    look: 'graduate', lookCue: 'change',
+    steps: [{ clip: 'idle', duration: .25 }, { clip: 'idle', duration: .35, event: 'change' }]
+  },
+  { id: 'hobbies', label: 'Wear the camera', fraction: .6, look: 'photographer' },
+  { id: 'contact', label: 'Restore original look', fraction: .5, look: 'default' }
+];
+```
+
+Use the actual case-sensitive names from your GLB. Each named node must occur once in the model and at most once within a look. `default` is reserved and hides all managed groups. Station names and node names are supplied by the site; the same properties work in pane mode with `x` and `y` positions.
+
+A station applies its look on arrival unless `lookCue` names exactly one step event. Once applied, the look stays on that character while walking and through ordinary stops, pauses and renderer recreation. Cancelling before the cue keeps the old look. Cancelling after the cue keeps the new look. Changing to a different character or starting a new page restores the original look.
+
+The `start` or `step` event carries `event.look` when the look actually changes. This can drive an accessible announcement. A repeated visit in the same look, an unknown look, a missing or ambiguous accessory node or a fallback without WebGL emits the usual events without `event.look`. In development, the renderer warns once per problem.
+
 ## Station fields
 
 | Field | Value |
@@ -138,6 +168,8 @@ If the model fails to load, clicking a station still sends these events. Your me
 | `duration` | Seconds. Defaults to 3.6. |
 | `yaw` | The direction to face, in radians. 0 faces the visitor. Without it, the character turns side-on. |
 | `steps` | A sequence to play instead. Each step has a `duration` and can have its own `clip`, `yaw`, `gesture` and `event`. |
+| `look` | A name from `Character.looks`, or `default`. Leave it out to keep the current outfit. |
+| `lookCue` | A unique step `event` at which to apply the `look`. Leave it out to apply on arrival. |
 | `onEvent` | Receives the events above. |
 | `gesture` | A function that poses the bones. See [Pose the bones](#pose-the-bones). |
 
