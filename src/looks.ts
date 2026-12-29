@@ -10,7 +10,7 @@ export function isCharacterLooks(value: unknown): value is CharacterLooks {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
   return Object.entries(value).every(([name, nodes]) =>
     isLookName(name) && name !== 'default' && !Object.hasOwn(Object.prototype, name) &&
-    Array.isArray(nodes) && nodes.every(isLookName) && new Set(nodes).size === nodes.length
+    Array.isArray(nodes) && Array.from(nodes).every(isLookName) && new Set(nodes).size === nodes.length
   );
 }
 

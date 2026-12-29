@@ -246,7 +246,8 @@
         failed = true;
         console.error('[companion]', error);
         // The visitor chose this station while the model was loading.
-        if (target?.station) announce(target.station.id);
+        if (target?.station) announce(target.station);
+        else if (interaction?.station.look) announce(interaction.station);
       }
     }
 
@@ -280,12 +281,10 @@
       }
     });
 
-    function announce(id: string) {
-      const stop = (pane ?? route)?.stops.find(s => s.station.id === id);
-      if (!stop) return;
+    function announce(station: TrailStation) {
       interaction?.cancel();
-      const current = interaction = createStationInteraction(stop.station);
-      active = stop.station;
+      const current = interaction = createStationInteraction(station);
+      active = station;
       let before = performance.now();
       function tick(now: number) {
         if (signal.aborted || interaction !== current) return;
@@ -303,7 +302,10 @@
 
     go = (to, event = 'click') => {
       if (announces) {
-        if (typeof to === 'string' && event === 'click') announce(to);
+        if (typeof to === 'string' && event === 'click') {
+          const stop = (pane ?? route)?.stops.find(s => s.station.id === to);
+          if (stop) announce(stop.station);
+        }
         return;
       }
       if ((!route && !pane) || paused || !interactive || editable) return;
