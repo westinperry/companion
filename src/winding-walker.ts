@@ -74,7 +74,7 @@ export async function createWalker(
         yaw = pitch = 0;
       }
       const facing = walking ? Math.atan2(dx, dy)
-        : idle ? (lookAround ? idleFacing(elapsed) : rig.body.rotation.y) : station?.at != null && station.yaw == null
+        : idle ? (actor.restYaw ?? (lookAround ? idleFacing(elapsed) : rig.body.rotation.y)) : station?.at != null && station.yaw == null
           ? Math.atan2(dx, dy) : (Math.sign(dx) || 1) * (station?.yaw ?? 1.45);
       const turn = facing - rig.body.rotation.y;
       rig.body.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-elapsed * (idle ? 3.5 : 14)));

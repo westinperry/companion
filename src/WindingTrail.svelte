@@ -15,7 +15,7 @@
   type Position = PanePoint & { d?: number };
   type Destination = Position & { station?: TrailStation; facing?: number };
   let {
-    actor, station, finish, paint, loadGesture, speed = 1, onPhaseChange,
+    actor, station, finish, paint, loadGesture, speed = 1, onPhaseChange, onSnapshot,
     paused = false, showAgent = true, still = false, reducedMotion,
     label, path, smoothing = 0, behavior, followTrail, editable = false, onStationMove, onStationSelect, ...layout
   }: Layout & {
@@ -23,6 +23,8 @@
     /** Walking speed multiplier. */
     speed?: number;
     onPhaseChange?: (phase: 'still' | 'spawning' | 'walking' | 'acting' | 'idle' | 'failed') => void;
+    /** Receives the transparent PNG from a requested character frame. */
+    onSnapshot?: (image: string) => void;
     station?: Snippet<[TrailStation, boolean]>;
     finish?: Snippet;
     paint?: (canvas: HTMLCanvasElement, path: WindingPath, width: number, height: number) => void;
@@ -66,6 +68,7 @@
   let lookActor: Character | undefined;
   let committedLook = 'default';
   let savedTrailProgress = 0;
+  let snapshotRequested = false;
   const spawning = $derived(actionFrame?.name === 'spawn');
   const pace = $derived(Number.isFinite(speed) && speed > 0 ? speed : 1);
   const phase = $derived(!target ? 'still' : spawning ? 'spawning' : !arrived ? 'walking' : active ? 'acting' : 'idle');
@@ -74,6 +77,12 @@
   /** Play an action where the character stands. */
   export function playInteraction(action: TrailStation) {
     if (interactive && !paused) playHere(action);
+  }
+  /** Request one capture at the end of the next visible rendered frame. */
+  export function captureFrame() {
+    if (!loaded || !interactive || paused || !onSnapshot) return false;
+    snapshotRequested = true;
+    return true;
   }
   let pathPoints = $derived(route?.points.map(p => Math.round(p.x) + ',' + Math.round(p.y)).join(' '));
 
@@ -196,7 +205,7 @@
       savedTrailProgress = 0;
     }
     drag = undefined;
-    failed = loaded = manual = arrived = false;
+    failed = loaded = manual = arrived = snapshotRequested = false;
     target = active = actionFrame = route = pane = undefined;
     const controller = new AbortController();
     const { signal } = controller;
@@ -409,7 +418,9 @@
         if (screenY >= -size && screenY <= innerHeight + size) {
           walker.draw(dx, dy, dt, !arrived && !spawning, interaction?.current, interaction?.progress ?? 0, pace, behavior?.idle !== 'still');
           loaded = true;
+          if (snapshotRequested && canvas) onSnapshot?.(canvas.toDataURL());
         }
+        snapshotRequested = false;
         if (arrived && !active && !spawning && moving) {
           // Draw the idle clip at a lower rate.
           idleTimer = setTimeout(() => {

@@ -9,6 +9,8 @@ export interface Character {
   scale: number;
   floor: number;
   yaw: number;
+  /** Optional resting direction for trail actors. Zero faces the viewer. */
+  restYaw?: number;
   speed: number;
   walkSpeedMultiplier?: number;
   verticalSpeedMultiplier?: number;
