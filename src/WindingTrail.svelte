@@ -213,6 +213,7 @@
     let dx = 1, dy = 0;
     const vertical = character.verticalSpeedMultiplier ?? 1;
     let settling = 0;
+    let followAfterInteraction = false;
     let previousTop: number | undefined;
     let automaticStation: string | undefined;
 
@@ -271,6 +272,7 @@
       interaction = undefined;
       manual = selected;
       settling = 0;
+      followAfterInteraction = false;
       target = next;
       arrived = !!next && samePosition(next, cursor) && !next.station;
       active = undefined;
@@ -351,7 +353,7 @@
           settling += dt;
           if (settling >= .65) {
             manual = false;
-            if (behavior?.autoInteract) scroll();
+            if (behavior?.autoInteract || followAfterInteraction) scroll();
           }
         }
         return;
@@ -442,6 +444,7 @@
       const scrolled = previousTop !== undefined && Math.abs(top - previousTop) > .5;
       previousTop = top;
       if (followTrail && route && !editable) {
+        if (manual && scrolled) followAfterInteraction = true;
         if (!moving || (manual && (!scrolled || !arrived || active || actions.current))) return wake();
         const distance = followTrail(route, { top, bottom });
         if (distance === undefined || !Number.isFinite(distance)) return wake();
