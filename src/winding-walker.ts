@@ -77,8 +77,9 @@ export async function createWalker(
         : idle ? (actor.restYaw ?? (lookAround ? idleFacing(elapsed) : rig.body.rotation.y)) : station?.faceYaw ?? (station?.at != null && station.yaw == null
           ? Math.atan2(dx, dy) : (Math.sign(dx) || 1) * (station?.yaw ?? 1.45));
       const turn = facing - rig.body.rotation.y;
-      const turnSpeed = idle ? (actor.restYaw === undefined ? 3.5 : 12) : 14;
-      rig.body.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-elapsed * turnSpeed));
+      // An explicit resting pose applies on the first idle frame, even after a paused frame.
+      if (idle && actor.restYaw !== undefined) rig.body.rotation.y = facing;
+      else rig.body.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-elapsed * (idle ? 3.5 : 14)));
       rig.mixer.update(walking || clip === 'walk' ? elapsed * pace * speed : elapsed);
       if (!walking) {
         for (const { joint, saved } of adjusted) saved.copy(joint.quaternion);
