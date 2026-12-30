@@ -17,7 +17,7 @@
   let {
     actor, station, finish, paint, loadGesture, speed = 1, onPhaseChange,
     paused = false, showAgent = true, still = false, reducedMotion,
-    label, path, smoothing = 0, behavior, editable = false, onStationMove, onStationSelect, ...layout
+    label, path, smoothing = 0, behavior, followTrail, editable = false, onStationMove, onStationSelect, ...layout
   }: Layout & {
     actor: Character;
     /** Walking speed multiplier. */
@@ -35,6 +35,8 @@
     path?: readonly CustomWaypoint[];
     smoothing?: number;
     behavior?: Partial<CompanionBehavior>;
+    /** Optionally choose a trail distance from the current viewport. A manual visit takes priority. */
+    followTrail?: (path: WindingPath, viewport: { top: number; bottom: number }) => number | undefined;
     editable?: boolean;
     onStationMove?: (id: string, position: { at: number } | CustomWaypoint) => void;
     onStationSelect?: (id: string) => void;
@@ -437,6 +439,14 @@
       const bottom = top + innerHeight;
       const scrolled = previousTop !== undefined && Math.abs(top - previousTop) > .5;
       previousTop = top;
+      if (followTrail && route && !editable) {
+        if (!moving || (manual && (!scrolled || !arrived || active || actions.current))) return wake();
+        const distance = followTrail(route, { top, bottom });
+        if (distance === undefined || !Number.isFinite(distance)) return wake();
+        const d = Math.max(0, Math.min(distance, route.length));
+        if (target?.d === d && !target.station) return wake();
+        return setTarget(onTrail({ d }), false);
+      }
       // Only a real scroll may interrupt something the visitor chose.
       if (!moving || (manual && (!scrolled || behavior?.autoInteract || behavior?.scroll === 'stay'))) return wake();
       if (behavior?.autoInteract && !editable) {
@@ -562,7 +572,7 @@
     if (!editable) drag = undefined;
   });
   $effect(() => {
-    behavior?.idle; behavior?.scroll; behavior?.autoInteract; editable;
+    behavior?.idle; behavior?.scroll; behavior?.autoInteract; followTrail; editable;
     if (moving) untrack(resume);
   });
 </script>
