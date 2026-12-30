@@ -359,7 +359,7 @@
             interaction = undefined;
             active = undefined;
           }
-        } else if (manual) {
+        } else if (manual && !(followTrail && target.station)) {
           settling += dt;
           if (settling >= .65) {
             manual = false;
@@ -456,8 +456,21 @@
       const scrolled = previousTop !== undefined && Math.abs(top - previousTop) > .5;
       previousTop = top;
       if (followTrail && route && !editable) {
-        if (manual && scrolled) followAfterInteraction = true;
-        if (!moving || (manual && (!scrolled || !arrived || active || actions.current))) return wake();
+        if (!moving) return wake();
+        if (manual) {
+          if (!scrolled) return wake();
+          if (target?.station) {
+            // Props can sit above or beside their trail anchors. Keep the chosen stop
+            // while any of its button is visible, including after arrival.
+            const prop = overlay.querySelector(`[data-station="${CSS.escape(target.station.id)}"]`);
+            const bounds = prop?.getBoundingClientRect();
+            if (bounds && bounds.bottom > 0 && bounds.top < innerHeight &&
+                bounds.right > 0 && bounds.left < innerWidth) return wake();
+          } else {
+            followAfterInteraction = true;
+            if (!arrived || active || actions.current) return wake();
+          }
+        }
         const distance = followTrail(route, { top, bottom });
         if (distance === undefined || !Number.isFinite(distance)) return wake();
         const d = Math.max(0, Math.min(distance, route.length));

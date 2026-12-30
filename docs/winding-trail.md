@@ -185,7 +185,7 @@ The `start` or `step` event carries `event.look` when the look actually changes.
 
 When the visitor scrolls, the character walks back into view.
 
-Pass `followTrail` to choose a different destination as the visitor scrolls. It receives the measured trail and the visible viewport bounds relative to it. Return a distance along the trail, or `undefined` to keep the current destination. A manual station visit takes priority until it finishes. Hiding and restoring the same character keeps its position on the trail.
+Pass `followTrail` to choose a different destination as the visitor scrolls. It receives the measured trail and the visible viewport bounds relative to it. Return a distance along the trail, or `undefined` to keep the current destination. A manually selected station takes priority while its button remains in view, including after arrival. Hiding and restoring the same character keeps its position on the trail.
 
 With reduced motion turned on, the visitor sees the still picture and the model does not load. If they choose a destination, the character moves once and stops again.
 
