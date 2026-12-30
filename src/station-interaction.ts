@@ -5,6 +5,7 @@ export interface StationStep {
   duration: number;
   clip?: string;
   yaw?: number;
+  faceYaw?: number;
   gesture?: TrailGesture;
   event?: string;
 }

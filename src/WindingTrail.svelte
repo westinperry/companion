@@ -68,7 +68,7 @@
   let lookActor: Character | undefined;
   let committedLook = 'default';
   let savedTrailProgress = 0;
-  let snapshotRequested = false;
+  let snapshotYaw: number | undefined;
   const spawning = $derived(actionFrame?.name === 'spawn');
   const pace = $derived(Number.isFinite(speed) && speed > 0 ? speed : 1);
   const phase = $derived(!target ? 'still' : spawning ? 'spawning' : !arrived ? 'walking' : active ? 'acting' : 'idle');
@@ -78,10 +78,10 @@
   export function playInteraction(action: TrailStation) {
     if (interactive && !paused) playHere(action);
   }
-  /** Request one capture at the end of the next visible rendered frame. */
-  export function captureFrame() {
-    if (!loaded || !interactive || paused || !onSnapshot) return false;
-    snapshotRequested = true;
+  /** Capture the next visible frame from an optional camera angle in radians. */
+  export function captureFrame(yaw = 0) {
+    if (!loaded || !interactive || paused || !onSnapshot || !Number.isFinite(yaw)) return false;
+    snapshotYaw = yaw;
     return true;
   }
   let pathPoints = $derived(route?.points.map(p => Math.round(p.x) + ',' + Math.round(p.y)).join(' '));
@@ -205,7 +205,8 @@
       savedTrailProgress = 0;
     }
     drag = undefined;
-    failed = loaded = manual = arrived = snapshotRequested = false;
+    failed = loaded = manual = arrived = false;
+    snapshotYaw = undefined;
     target = active = actionFrame = route = pane = undefined;
     const controller = new AbortController();
     const { signal } = controller;
@@ -416,11 +417,11 @@
         // Keep walking offscreen, but draw only near the viewport.
         const screenY = y - (previousTop ?? 0);
         if (screenY >= -size && screenY <= innerHeight + size) {
-          walker.draw(dx, dy, dt, !arrived && !spawning, interaction?.current, interaction?.progress ?? 0, pace, behavior?.idle !== 'still');
+          const snapshot = walker.draw(dx, dy, dt, !arrived && !spawning, interaction?.current, interaction?.progress ?? 0, pace, behavior?.idle !== 'still', snapshotYaw);
           loaded = true;
-          if (snapshotRequested && canvas) onSnapshot?.(canvas.toDataURL());
+          if (snapshot) onSnapshot?.(snapshot);
         }
-        snapshotRequested = false;
+        snapshotYaw = undefined;
         if (arrived && !active && !spawning && moving) {
           // Draw the idle clip at a lower rate.
           idleTimer = setTimeout(() => {

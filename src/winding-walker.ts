@@ -35,7 +35,7 @@ export async function createWalker(
   }
   const feet = new Vector3().project(view);
   canvas.style.top = -((1 - feet.y) * 50) + '%';
-  rig.body.rotation.y = .4;
+  rig.body.rotation.y = actor.restYaw ?? .4;
   // Alternate between looking at the viewer and looking to one side.
   let glanceIn = 0;
   let look = .65;
@@ -59,7 +59,7 @@ export async function createWalker(
   return {
     speed: actor.speed * pace / (view.top - view.bottom),
     setLook,
-    draw(dx: number, dy: number, elapsed: number, walking: boolean, station: TrailStation | undefined, progress: number, speed = 1, lookAround = true) {
+    draw(dx: number, dy: number, elapsed: number, walking: boolean, station: TrailStation | undefined, progress: number, speed = 1, lookAround = true, snapshotYaw?: number) {
       const clipKey = station?.clip;
       const clip = clipKey && Object.hasOwn(actor.clips, clipKey) ? clipKey : undefined;
       if (clipKey && !clip && !unknownClips.has(clipKey)) {
@@ -74,10 +74,11 @@ export async function createWalker(
         yaw = pitch = 0;
       }
       const facing = walking ? Math.atan2(dx, dy)
-        : idle ? (actor.restYaw ?? (lookAround ? idleFacing(elapsed) : rig.body.rotation.y)) : station?.at != null && station.yaw == null
-          ? Math.atan2(dx, dy) : (Math.sign(dx) || 1) * (station?.yaw ?? 1.45);
+        : idle ? (actor.restYaw ?? (lookAround ? idleFacing(elapsed) : rig.body.rotation.y)) : station?.faceYaw ?? (station?.at != null && station.yaw == null
+          ? Math.atan2(dx, dy) : (Math.sign(dx) || 1) * (station?.yaw ?? 1.45));
       const turn = facing - rig.body.rotation.y;
-      rig.body.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-elapsed * (idle ? 3.5 : 14)));
+      const turnSpeed = idle ? (actor.restYaw === undefined ? 3.5 : 12) : 14;
+      rig.body.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-elapsed * turnSpeed));
       rig.mixer.update(walking || clip === 'walk' ? elapsed * pace * speed : elapsed);
       if (!walking) {
         for (const { joint, saved } of adjusted) saved.copy(joint.quaternion);
@@ -87,10 +88,21 @@ export async function createWalker(
           rig.joints.head?.rotateX(pitch);
         }
       }
+      let snapshot: string | undefined;
+      if (snapshotYaw) {
+        view.position.set(10 * Math.sin(snapshotYaw), 2.68, 10 * Math.cos(snapshotYaw));
+        view.lookAt(0, 0, 0);
+        renderer!.render(scene, view);
+        snapshot = canvas.toDataURL();
+        view.position.set(0, 2.68, 10);
+        view.lookAt(0, 0, 0);
+      }
       renderer!.render(scene, view);
+      if (snapshotYaw === 0) snapshot = canvas.toDataURL();
       if (!walking) {
         for (const { joint, saved } of adjusted) joint.quaternion.copy(saved);
       }
+      return snapshot;
     }
   };
 }

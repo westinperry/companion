@@ -14,6 +14,8 @@ export interface TrailStation {
   clip?: string;
   /** Direction to face, in radians. 0 faces the viewer. */
   yaw?: number;
+  /** Absolute facing in radians, independent of the direction of approach. */
+  faceYaw?: number;
   gesture?: TrailGesture;
   steps?: readonly StationStep[];
   /** The complete look to apply at the station. `default` restores the base model. */
