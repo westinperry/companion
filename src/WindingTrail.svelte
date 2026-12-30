@@ -37,8 +37,8 @@
     path?: readonly CustomWaypoint[];
     smoothing?: number;
     behavior?: Partial<CompanionBehavior>;
-    /** Optionally choose a trail distance from the current viewport. A manual visit takes priority. */
-    followTrail?: (path: WindingPath, viewport: { top: number; bottom: number }) => number | undefined;
+    /** Choose a trail distance or station ID from the current viewport. A manual visit takes priority. */
+    followTrail?: (path: WindingPath, viewport: { top: number; bottom: number }) => number | string | undefined;
     editable?: boolean;
     onStationMove?: (id: string, position: { at: number } | CustomWaypoint) => void;
     onStationSelect?: (id: string) => void;
@@ -471,9 +471,17 @@
             if (!arrived || active || actions.current) return wake();
           }
         }
-        const distance = followTrail(route, { top, bottom });
-        if (distance === undefined || !Number.isFinite(distance)) return wake();
-        const d = Math.max(0, Math.min(distance, route.length));
+        const destination = followTrail(route, { top, bottom });
+        if (typeof destination === 'string') {
+          if (target?.station?.id === destination) return wake();
+          const next = approach(destination);
+          if (!next) return wake();
+          actions.cancel();
+          actionFrame = undefined;
+          return setTarget(next, false);
+        }
+        if (destination === undefined || !Number.isFinite(destination)) return wake();
+        const d = Math.max(0, Math.min(destination, route.length));
         if (target?.d === d && !target.station) return wake();
         return setTarget(onTrail({ d }), false);
       }
