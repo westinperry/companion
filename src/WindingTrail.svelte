@@ -224,6 +224,7 @@
     const vertical = character.verticalSpeedMultiplier ?? 1;
     let settling = 0;
     let followAfterInteraction = false;
+    let pathFocus: { stationId?: string } | undefined;
     let previousTop: number | undefined;
     let automaticStation: string | undefined;
 
@@ -281,6 +282,7 @@
       interaction?.cancel();
       interaction = undefined;
       manual = selected;
+      if (!selected) pathFocus = undefined;
       settling = 0;
       followAfterInteraction = false;
       target = next;
@@ -330,6 +332,11 @@
       const next: Destination | undefined = typeof to === 'string' ? approach(to)
         : typeof to === 'number' ? onTrail({ d: to }) : to;
       if (next && (event !== 'dblclick' || behavior?.spawn !== 'disabled')) {
+        pathFocus = undefined;
+        if (followTrail && route && !next.station) {
+          const focus = followTrail(route, { top: previousTop, bottom: previousTop + innerHeight });
+          pathFocus = { stationId: typeof focus === 'string' ? focus : undefined };
+        }
         deferAutomaticSelection(next.station?.id);
         actions.emit(event, next, reduced);
       }
@@ -337,6 +344,7 @@
 
     playHere = action => {
       if (!route && !pane) return;
+      pathFocus = undefined;
       deferAutomaticSelection();
       actions.cancel();
       actionFrame = undefined;
@@ -457,7 +465,9 @@
       previousTop = top;
       if (followTrail && route && !editable) {
         if (!moving) return wake();
-        if (manual) {
+        const destination = followTrail(route, { top, bottom });
+        if (pathFocus && (!scrolled || typeof destination !== 'string' || destination === pathFocus.stationId)) return wake();
+        if (manual && !pathFocus) {
           if (!scrolled) return wake();
           if (target?.station) {
             // Props can sit above or beside their trail anchors. Keep the chosen stop
@@ -471,7 +481,6 @@
             if (!arrived || active || actions.current) return wake();
           }
         }
-        const destination = followTrail(route, { top, bottom });
         if (typeof destination === 'string') {
           if (target?.station?.id === destination) return wake();
           const next = approach(destination);
