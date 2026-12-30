@@ -65,6 +65,7 @@
   let actionFrame = $state.raw<ActionFrame>();
   let lookActor: Character | undefined;
   let committedLook = 'default';
+  let savedTrailProgress = 0;
   const spawning = $derived(actionFrame?.name === 'spawn');
   const pace = $derived(Number.isFinite(speed) && speed > 0 ? speed : 1);
   const phase = $derived(!target ? 'still' : spawning ? 'spawning' : !arrived ? 'walking' : active ? 'acting' : 'idle');
@@ -192,6 +193,7 @@
     if (lookActor !== character) {
       lookActor = character;
       committedLook = 'default';
+      savedTrailProgress = 0;
     }
     drag = undefined;
     failed = loaded = manual = arrived = false;
@@ -530,7 +532,7 @@
             layout.stations?.filter((station): station is TrailStation => !!station), smoothing, vertical)
           : createWindingPath(bounds.width, heights, layout.stations, vertical);
         const ratio = route ? next.length / route.length : 1;
-        const d = route ? cursor.d! * ratio : next.start;
+        const d = route ? cursor.d! * ratio : followTrail ? savedTrailProgress * next.length : next.start;
         pane = undefined;
         route = next;
         cursor = onTrail({ d })!;
@@ -560,6 +562,7 @@
     }, { signal });
     updateGeometry = measure;
     return () => {
+      if (followTrail && route && cursor.d != null) savedTrailProgress = cursor.d / route.length;
       actions.cancel();
       interaction?.cancel();
       controller.abort();
